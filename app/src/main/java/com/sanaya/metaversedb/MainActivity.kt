@@ -12,11 +12,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.sanaya.metaversedb.ui.theme.MetaVerseDBTheme
+import com.sanaya.metaversedb.testing.ApiTest
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        ApiTest().testApi()
         setContent {
             MetaVerseDBTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
