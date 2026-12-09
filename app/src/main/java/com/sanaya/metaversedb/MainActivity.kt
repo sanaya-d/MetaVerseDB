@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.sanaya.metaversedb.testing.FirestoreTest
 import com.sanaya.metaversedb.ui.theme.MetaVerseDBTheme
 import com.sanaya.metaversedb.testing.ApiTest
 
@@ -19,6 +20,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         ApiTest().testApi()
+        FirestoreTest().testFirestore()
         setContent {
             MetaVerseDBTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->

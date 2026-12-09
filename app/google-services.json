@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "875432762934",
+    "project_id": "metaversedb",
+    "storage_bucket": "metaversedb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:875432762934:android:2cac2de429912aceb10297",
+        "android_client_info": {
+          "package_name": "com.sanaya.metaversedb"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9MxFwPwsb5X48AAJ1kfW4qWnB8TdduRA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
