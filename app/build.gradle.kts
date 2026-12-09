@@ -54,6 +54,8 @@ dependencies {
     implementation(libs.coroutines.play.services)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.viewmodel.ktx)
     ksp(libs.room.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
