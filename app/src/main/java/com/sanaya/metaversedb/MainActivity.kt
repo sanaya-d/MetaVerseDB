@@ -14,6 +14,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.sanaya.metaversedb.testing.FirestoreTest
 import com.sanaya.metaversedb.ui.theme.MetaVerseDBTheme
 import com.sanaya.metaversedb.testing.ApiTest
+import com.sanaya.metaversedb.testing.RepositoryIntegrationTest
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -21,6 +22,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         ApiTest().testApi()
         FirestoreTest().testFirestore()
+        RepositoryIntegrationTest(this).runTest()
         setContent {
             MetaVerseDBTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
