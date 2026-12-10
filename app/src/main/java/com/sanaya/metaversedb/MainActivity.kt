@@ -19,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.padding
+import com.sanaya.metaversedb.ui.screens.ExplorerScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -51,8 +52,9 @@ class MainActivity : ComponentActivity() {
                         Text("Error: ${uiState.value.error}",
                         modifier = Modifier.padding(innerPadding))
                     } else {
-                        Text("Characters loaded: ${uiState.value.characters.size}",
-                        modifier = Modifier.padding(innerPadding))
+                        ExplorerScreen(
+                            characters = uiState.value.characters
+                        )
                     }
                 }
             }

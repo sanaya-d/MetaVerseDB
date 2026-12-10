@@ -2,10 +2,12 @@ package com.sanaya.metaversedb.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+val Navy = Color(0xFF14243A)
+val HeroBlue = Color(0xFF2563EB)
+val Gold = Color(0xFFFFC857)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val BackgroundDark = Color(0xFF0D1726)
+val SurfaceDark = Color(0xFF1C2D42)
+
+val TextWhite = Color(0xFFF8FAFC)
+val TextMuted = Color(0xFFB8C5D6)
