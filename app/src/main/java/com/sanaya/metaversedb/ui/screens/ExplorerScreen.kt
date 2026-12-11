@@ -20,7 +20,8 @@ import com.sanaya.metaversedb.ui.components.CharacterCard
 
 @Composable
 fun ExplorerScreen(
-    characters: List<Character>
+    characters: List<Character>,
+    onCharacterClick: (Character) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
     val normalizedQuery = searchQuery.replace(Regex("[\\s-]"), "")
@@ -71,9 +72,14 @@ fun ExplorerScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(filteredCharacters) { character ->
-                        CharacterCard(character = character)
+                        CharacterCard(
+                            character = character,
+                            onClick = {
+                                onCharacterClick(character)
+                            }
+                        )
                     }
                 }
             }
-            }
         }
+    }

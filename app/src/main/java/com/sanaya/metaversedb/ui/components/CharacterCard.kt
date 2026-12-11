@@ -17,15 +17,18 @@ import com.sanaya.metaversedb.model.Character
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.clickable
 
 @Composable
 fun CharacterCard(
     character: Character,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {}
 ) {
     Card(
         modifier = modifier
-        .fillMaxWidth(),
+        .fillMaxWidth()
+            .clickable {onClick()},
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = Color(0xFF1C2D42)

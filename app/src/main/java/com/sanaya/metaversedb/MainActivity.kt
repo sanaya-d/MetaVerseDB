@@ -19,6 +19,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.sanaya.metaversedb.model.Character
+import com.sanaya.metaversedb.ui.screens.CharacterProfileScreen
 import com.sanaya.metaversedb.ui.screens.ExplorerScreen
 
 class MainActivity : ComponentActivity() {
@@ -39,6 +45,9 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(explorerViewModel) {
                     explorerViewModel.loadCharacters()
                 }
+                var selectedCharacter by remember {
+                    mutableStateOf<Character?>(null)
+                }
                 Scaffold(
                     modifier = Modifier.fillMaxSize()
                 ) { innerPadding ->
@@ -52,9 +61,21 @@ class MainActivity : ComponentActivity() {
                         Text("Error: ${uiState.value.error}",
                         modifier = Modifier.padding(innerPadding))
                     } else {
-                        ExplorerScreen(
-                            characters = uiState.value.characters
-                        )
+                        if (selectedCharacter == null) {
+                            ExplorerScreen(
+                                characters = uiState.value.characters,
+                                onCharacterClick = { character ->
+                                    selectedCharacter = character
+                                }
+                            )
+                        } else {
+                            CharacterProfileScreen(
+                                character = selectedCharacter!!,
+                                onBackClick = {
+                                    selectedCharacter = null
+                                }
+                            )
+                        }
                     }
                 }
             }
