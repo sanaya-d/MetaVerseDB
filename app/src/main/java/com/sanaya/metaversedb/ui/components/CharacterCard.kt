@@ -18,10 +18,20 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Shield
+import com.sanaya.metaversedb.ui.theme.Gold
+import com.sanaya.metaversedb.ui.theme.TextMuted
 
 @Composable
 fun CharacterCard(
     character: Character,
+    isFavorite: Boolean = false,
+    onFavoriteClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {}
 ) {
@@ -38,17 +48,29 @@ fun CharacterCard(
         )
     ) {
         Column() {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(character.images.md)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = character.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-            )
+            Box {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(character.images.md)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = character.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                )
+                IconButton(
+                    onClick = onFavoriteClick,
+                    modifier = Modifier.align(Alignment.TopEnd)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Shield,
+                        contentDescription = "Toggle Favorite",
+                        tint = if (isFavorite) Gold else TextMuted
+                    )
+                }
+            }
             Column(
                 modifier = Modifier.padding(16.dp)
             ) {

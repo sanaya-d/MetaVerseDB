@@ -21,6 +21,8 @@ import com.sanaya.metaversedb.ui.components.CharacterCard
 @Composable
 fun ExplorerScreen(
     characters: List<Character>,
+    favoriteIds: Set<Int>,
+    onFavoriteClick: (Character) -> Unit,
     onCharacterClick: (Character) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -74,6 +76,10 @@ fun ExplorerScreen(
                     items(filteredCharacters) { character ->
                         CharacterCard(
                             character = character,
+                            isFavorite = character.id in favoriteIds,
+                            onFavoriteClick = {
+                                onFavoriteClick(character)
+                            },
                             onClick = {
                                 onCharacterClick(character)
                             }
