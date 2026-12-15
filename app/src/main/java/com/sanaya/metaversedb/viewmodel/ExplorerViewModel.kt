@@ -1,25 +1,29 @@
 
 package com.sanaya.metaversedb.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sanaya.metaversedb.model.Character
 import com.sanaya.metaversedb.model.Favorite
+import com.sanaya.metaversedb.model.Team
 import com.sanaya.metaversedb.repository.CharacterRepository
 import com.sanaya.metaversedb.repository.LocalRepository
+import com.sanaya.metaversedb.repository.SyncRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import com.sanaya.metaversedb.model.FavoriteEntity
-import com.sanaya.metaversedb.repository.SyncRepository
-import android.util.Log
+import java.util.UUID
 
 data class ExplorerUiState(
     val characters: List<Character> = emptyList(),
     val favoriteIds: Set<Int> = emptySet(),
+    val teams: List<Team> = emptyList(),
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val isCreatingTeam: Boolean = false,
+    val teamError: String? = null
 )
 
 class ExplorerViewModel(
@@ -50,7 +54,8 @@ class ExplorerViewModel(
                     error = null
                 )
             } catch (e: Exception) {
-                _uiState.value = ExplorerUiState(
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
                     error = e.message ?: "Unable to load characters"
                 )
             }
@@ -59,31 +64,31 @@ class ExplorerViewModel(
 
     fun loadFavorites() {
         viewModelScope.launch {
-            val favorites = localRepository?.getFavorites() ?: emptyList()
+            try {
+                val favorites = localRepository.getFavorites()
 
-            _uiState.value = _uiState.value.copy(
-                favoriteIds = favorites.map { it.characterId }.toSet()
-            )
+                _uiState.value = _uiState.value.copy(
+                    favoriteIds = favorites.map { it.characterId }.toSet()
+                )
+            } catch (e: Exception) {
+                Log.e("FAVORITE_ERROR", "Unable to load favorites", e)
+            }
         }
     }
 
     fun toggleFavorite(character: Character) {
-        println("FAVORITE CLICKED: ${character.name}")
         viewModelScope.launch {
             val currentFavorites = _uiState.value.favoriteIds
             val currentUserId = userId
 
             if (currentUserId == null) {
-                println("Cannot update favorite: user not authenticated yet")
+                Log.e("FAVORITE_ERROR", "User is not authenticated yet")
                 return@launch
             }
 
             try {
                 if (character.id in currentFavorites) {
-                    syncRepository.removeFavorite(
-                        currentUserId,
-                        character.id
-                    )
+                    syncRepository.removeFavorite(currentUserId, character.id)
 
                     _uiState.value = _uiState.value.copy(
                         favoriteIds = currentFavorites - character.id
@@ -97,10 +102,7 @@ class ExplorerViewModel(
                         addedAt = System.currentTimeMillis()
                     )
 
-                    syncRepository.addFavorite(
-                        currentUserId,
-                        favorite
-                    )
+                    syncRepository.addFavorite(currentUserId, favorite)
 
                     _uiState.value = _uiState.value.copy(
                         favoriteIds = currentFavorites + character.id
@@ -111,6 +113,137 @@ class ExplorerViewModel(
             }
         }
     }
+
+    fun loadTeams() {
+        viewModelScope.launch {
+            try {
+                val localTeams = localRepository.getTeams()
+
+                val teams = localTeams.map { entity ->
+                    Team(
+                        teamId = entity.teamId,
+                        teamName = entity.teamName,
+                        description = entity.description,
+                        characterIds = entity.characterIds,
+                        createdAt = entity.createdAt,
+                        updatedAt = entity.updatedAt
+                    )
+                }
+
+                _uiState.value = _uiState.value.copy(teams = teams)
+            } catch (e: Exception) {
+                Log.e("TEAM_ERROR", "Unable to load local teams", e)
+            }
+        }
+    }
+
+    fun createTeam(
+        teamName: String,
+        description: String,
+        characterIds: List<Int>,
+        onSuccess: () -> Unit
+    ) {
+        viewModelScope.launch {
+            val currentUserId = userId
+
+            if (currentUserId == null) {
+                _uiState.value = _uiState.value.copy(
+                    teamError = "Please wait for authentication and try again."
+                )
+                return@launch
+            }
+
+            if (teamName.isBlank()) {
+                _uiState.value = _uiState.value.copy(
+                    teamError = "Please enter a team name."
+                )
+                return@launch
+            }
+
+            _uiState.value = _uiState.value.copy(
+                isCreatingTeam = true,
+                teamError = null
+            )
+
+            try {
+                val currentTime = System.currentTimeMillis()
+
+                val team = Team(
+                    teamId = UUID.randomUUID().toString(),
+                    teamName = teamName.trim(),
+                    description = description.trim().ifBlank { null },
+                    characterIds = characterIds.distinct(),
+                    createdAt = currentTime,
+                    updatedAt = currentTime
+                )
+
+                syncRepository.saveTeam(currentUserId, team)
+
+                loadTeams()
+
+                _uiState.value = _uiState.value.copy(
+                    isCreatingTeam = false,
+                    teamError = null
+                )
+
+                onSuccess()
+            } catch (e: Exception) {
+                Log.e("TEAM_ERROR", "Team creation failed", e)
+
+                _uiState.value = _uiState.value.copy(
+                    isCreatingTeam = false,
+                    teamError = e.message ?: "Unable to create team. Please try again."
+                )
+            }
+        }
+    }
+
+    fun updateTeam(team: Team) {
+        viewModelScope.launch {
+            val currentUserId = userId
+
+            if (currentUserId == null) {
+                _uiState.value = _uiState.value.copy(
+                    teamError = "User is not authenticated."
+                )
+                return@launch
+            }
+
+            try {
+                syncRepository.saveTeam(currentUserId, team)
+                loadTeams()
+            } catch (e: Exception) {
+                Log.e("TEAM_ERROR", "Team update failed", e)
+                _uiState.value = _uiState.value.copy(
+                    teamError = e.message ?: "Unable to update team."
+                )
+            }
+        }
+    }
+
+    fun deleteTeam(teamId: String) {
+        viewModelScope.launch {
+            val currentUserId = userId
+
+            if (currentUserId == null) {
+                _uiState.value = _uiState.value.copy(
+                    teamError = "User is not authenticated."
+                )
+                return@launch
+            }
+
+            try {
+                syncRepository.deleteTeam(currentUserId, teamId)
+                loadTeams()
+            } catch (e: Exception) {
+                Log.e("TEAM_ERROR", "Team deletion failed", e)
+                _uiState.value = _uiState.value.copy(
+                    teamError = e.message ?: "Unable to delete team."
+                )
+            }
+        }
+    }
+
     fun setUserId(id: String) {
         userId = id
 
@@ -118,8 +251,11 @@ class ExplorerViewModel(
             try {
                 syncRepository.syncFavoritesFromCloud(id)
                 loadFavorites()
+
+                syncRepository.syncTeamsFromCloud(id)
+                loadTeams()
             } catch (e: Exception) {
-                println("Favorites sync failed: ${e.message}")
+                Log.e("SYNC_ERROR", "Cloud sync failed", e)
             }
         }
     }

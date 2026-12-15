@@ -19,8 +19,10 @@ import androidx.navigation.navArgument
 import com.sanaya.metaversedb.ui.screens.ExplorerScreen
 import com.sanaya.metaversedb.ui.screens.MyCollectionScreen
 import com.sanaya.metaversedb.ui.screens.CharacterProfileScreen
+import com.sanaya.metaversedb.ui.screens.CreateTeamScreen
+import com.sanaya.metaversedb.ui.screens.TeamBuilderScreen
+import com.sanaya.metaversedb.ui.screens.TeamDetailsScreen
 import com.sanaya.metaversedb.viewmodel.ExplorerViewModel
-import androidx.compose.foundation.layout.PaddingValues
 
 @Composable
 fun AppNavigation(
@@ -35,8 +37,10 @@ fun AppNavigation(
 
     Scaffold(
         bottomBar = {
-            if (currentRoute == "explorer" ||
-                currentRoute == "collection"
+            if (
+                currentRoute == "explorer" ||
+                currentRoute == "collection" ||
+                currentRoute == "teams"
             ) {
                 NavigationBar {
                     NavigationBarItem(
@@ -68,6 +72,21 @@ fun AppNavigation(
                         label = { Text("My Collection") },
                         icon = {}
                     )
+
+                    NavigationBarItem(
+                        selected = currentRoute == "teams",
+                        onClick = {
+                            navController.navigate("teams") {
+                                popUpTo("explorer") {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        label = { Text("Team Builder") },
+                        icon = {}
+                    )
                 }
             }
         }
@@ -76,7 +95,7 @@ fun AppNavigation(
         NavHost(
             navController = navController,
             startDestination = "explorer",
-            modifier = modifier
+            modifier = modifier.padding(innerPadding)
         ) {
             composable("explorer") {
                 ExplorerScreen(
@@ -102,6 +121,79 @@ fun AppNavigation(
                         navController.navigate("profile/${character.id}")
                     }
                 )
+            }
+
+            composable("teams") {
+                TeamBuilderScreen(
+                    teams = uiState.teams,
+                    isLoading = uiState.isLoading,
+                    error = uiState.teamError,
+                    onCreateTeamClick = {
+                        navController.navigate("createTeam")
+                    },
+                    onTeamClick = { team ->
+                        navController.navigate("teamDetails/${team.teamId}")
+                    }
+                )
+            }
+
+            composable("createTeam") {
+                CreateTeamScreen(
+                    characters = uiState.characters,
+                    isLoading = uiState.isLoading,
+                    error = uiState.teamError,
+                    isCreating = uiState.isCreatingTeam,
+                    onCreateClick = { teamName, description, characterIds ->
+                        explorerViewModel.createTeam(
+                            teamName = teamName,
+                            description = description,
+                            characterIds = characterIds,
+                            onSuccess = {
+                                navController.popBackStack()
+                            }
+                        )
+                    },
+                    onCancelClick = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(
+                route = "teamDetails/{teamId}",
+                arguments = listOf(
+                    navArgument("teamId") {
+                        type = NavType.StringType
+                    }
+                )
+            ) { backStackEntry ->
+
+                val teamId =
+                    backStackEntry.arguments?.getString("teamId")
+
+                val team = uiState.teams.find {
+                    it.teamId == teamId
+                }
+
+                if (team != null) {
+                    TeamDetailsScreen(
+                        team = team,
+                        characters = uiState.characters,
+                        onBackClick = {
+                            navController.popBackStack()
+                        },
+                        onCharacterClick = { character ->
+                            navController.navigate("profile/${character.id}")
+                        },
+                        onUpdateTeam = { updatedTeam ->
+                            explorerViewModel.updateTeam(updatedTeam)
+                        },
+                        onDeleteTeam = { id ->
+                            explorerViewModel.deleteTeam(id)
+                            navController.popBackStack()
+                        }
+                    )
+                }
             }
 
             composable(
