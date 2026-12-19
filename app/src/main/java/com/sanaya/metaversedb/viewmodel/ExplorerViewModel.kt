@@ -10,6 +10,8 @@ import com.sanaya.metaversedb.model.Team
 import com.sanaya.metaversedb.repository.CharacterRepository
 import com.sanaya.metaversedb.repository.LocalRepository
 import com.sanaya.metaversedb.repository.SyncRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +25,10 @@ data class ExplorerUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val isCreatingTeam: Boolean = false,
-    val teamError: String? = null
+    val teamError: String? = null,
+    val searchQuery: String = "",
+    val searchResults: List<Character> = emptyList(),
+    val isSearchLoading: Boolean = false
 )
 
 class ExplorerViewModel(
@@ -35,6 +40,8 @@ class ExplorerViewModel(
 
     private val _uiState = MutableStateFlow(ExplorerUiState())
     val uiState: StateFlow<ExplorerUiState> = _uiState.asStateFlow()
+
+    private var searchJob: Job? = null
 
     init {
         loadCharacters()
@@ -48,9 +55,19 @@ class ExplorerViewModel(
             try {
                 val characters = characterRepository.fetchAndCacheCharacters()
 
+                val currentQuery = _uiState.value.searchQuery
+
                 _uiState.value = _uiState.value.copy(
                     characters = characters,
+                    searchResults = if (currentQuery.length >= 3) {
+                        characters.filter {
+                            it.name.contains(currentQuery, ignoreCase = true)
+                        }
+                    } else {
+                        characters
+                    },
                     isLoading = false,
+                    isSearchLoading = false,
                     error = null
                 )
             } catch (e: Exception) {
@@ -60,6 +77,47 @@ class ExplorerViewModel(
                 )
             }
         }
+    }
+
+    fun searchCharacters(query: String) {
+        searchJob?.cancel()
+
+        _uiState.value = _uiState.value.copy(
+            searchQuery = query,
+            searchResults = emptyList(),
+            isSearchLoading = query.length >= 3
+        )
+
+        if (query.length < 3) {
+            _uiState.value = _uiState.value.copy(
+                searchResults = _uiState.value.characters,
+                isSearchLoading = false
+            )
+            return
+        }
+
+        searchJob = viewModelScope.launch {
+            delay(450)
+
+            val results = _uiState.value.characters.filter { character ->
+                character.name.contains(query, ignoreCase = true)
+            }
+
+            _uiState.value = _uiState.value.copy(
+                searchResults = results,
+                isSearchLoading = false
+            )
+        }
+    }
+
+    fun clearSearch() {
+        searchJob?.cancel()
+
+        _uiState.value = _uiState.value.copy(
+            searchQuery = "",
+            searchResults = _uiState.value.characters,
+            isSearchLoading = false
+        )
     }
 
     fun loadFavorites() {
@@ -192,7 +250,8 @@ class ExplorerViewModel(
 
                 _uiState.value = _uiState.value.copy(
                     isCreatingTeam = false,
-                    teamError = e.message ?: "Unable to create team. Please try again."
+                    teamError = e.message
+                        ?: "Unable to create team. Please try again."
                 )
             }
         }

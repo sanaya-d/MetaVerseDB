@@ -1,14 +1,15 @@
 
 package com.sanaya.metaversedb.ui.navigation
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.NavHostController
@@ -16,10 +17,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
-import com.sanaya.metaversedb.ui.screens.ExplorerScreen
-import com.sanaya.metaversedb.ui.screens.MyCollectionScreen
+import com.sanaya.metaversedb.ui.components.ScreenHeader
 import com.sanaya.metaversedb.ui.screens.CharacterProfileScreen
 import com.sanaya.metaversedb.ui.screens.CreateTeamScreen
+import com.sanaya.metaversedb.ui.screens.ExplorerScreen
+import com.sanaya.metaversedb.ui.screens.MyCollectionScreen
 import com.sanaya.metaversedb.ui.screens.TeamBuilderScreen
 import com.sanaya.metaversedb.ui.screens.TeamDetailsScreen
 import com.sanaya.metaversedb.viewmodel.ExplorerViewModel
@@ -32,75 +34,97 @@ fun AppNavigation(
 ) {
     val uiState by explorerViewModel.uiState.collectAsState()
 
+    var isSearchExpanded by remember { mutableStateOf(false) }
+
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    Scaffold(
-        bottomBar = {
-            if (
-                currentRoute == "explorer" ||
-                currentRoute == "collection" ||
-                currentRoute == "teams"
-            ) {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = currentRoute == "explorer",
-                        onClick = {
-                            navController.navigate("explorer") {
-                                popUpTo("explorer") {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        label = { Text("Explorer") },
-                        icon = {}
-                    )
+    val showTopNavigation = currentRoute == "explorer" ||
+            currentRoute == "collection" ||
+            currentRoute == "teams"
 
-                    NavigationBarItem(
-                        selected = currentRoute == "collection",
-                        onClick = {
-                            navController.navigate("collection") {
-                                popUpTo("explorer") {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        label = { Text("My Collection") },
-                        icon = {}
-                    )
+    // Close and reset search whenever the active route changes.
+    LaunchedEffect(currentRoute) {
+        isSearchExpanded = false
+        explorerViewModel.clearSearch()
+    }
 
-                    NavigationBarItem(
-                        selected = currentRoute == "teams",
-                        onClick = {
-                            navController.navigate("teams") {
-                                popUpTo("explorer") {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        label = { Text("Team Builder") },
-                        icon = {}
-                    )
+    fun closeSearch() {
+        isSearchExpanded = false
+        explorerViewModel.clearSearch()
+    }
+
+    Column(
+        modifier = modifier.fillMaxSize()
+    ) {
+
+        if (showTopNavigation) {
+            ScreenHeader(
+                selectedTab = currentRoute ?: "explorer",
+
+                onExploreClick = {
+                    closeSearch()
+                    navController.navigate("explorer") {
+                        popUpTo("explorer") { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+
+                onCollectionClick = {
+                    closeSearch()
+                    navController.navigate("collection") {
+                        popUpTo("explorer") { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+
+                onSquadsClick = {
+                    closeSearch()
+                    navController.navigate("teams") {
+                        popUpTo("explorer") { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+
+                onSearchClick = {
+                    isSearchExpanded = true
+                },
+
+                isSearchExpanded = isSearchExpanded,
+                searchQuery = uiState.searchQuery,
+                isSearchLoading = uiState.isSearchLoading,
+
+                onSearchQueryChange = { query ->
+                    explorerViewModel.searchCharacters(query)
+                },
+
+                onSearchClose = {
+                    closeSearch()
                 }
-            }
+            )
         }
-    ) { innerPadding ->
 
         NavHost(
             navController = navController,
             startDestination = "explorer",
-            modifier = modifier.padding(innerPadding)
+            modifier = Modifier.weight(1f)
         ) {
+
             composable("explorer") {
                 ExplorerScreen(
                     characters = uiState.characters,
                     favoriteIds = uiState.favoriteIds,
+                    searchQuery = uiState.searchQuery,
+                    searchResults = uiState.searchResults,
+                    isSearchLoading = uiState.isSearchLoading,
+                    isLoading = uiState.isLoading,
+                    error = uiState.error,
+                    onRetry = {
+                        explorerViewModel.loadCharacters()
+                    },
                     onFavoriteClick = { character ->
                         explorerViewModel.toggleFavorite(character)
                     },
@@ -114,6 +138,9 @@ fun AppNavigation(
                 MyCollectionScreen(
                     characters = uiState.characters,
                     favoriteIds = uiState.favoriteIds,
+                    searchQuery = uiState.searchQuery,
+                    searchResults = uiState.searchResults,
+                    isSearchLoading = uiState.isSearchLoading,
                     onFavoriteClick = { character ->
                         explorerViewModel.toggleFavorite(character)
                     },
@@ -126,6 +153,9 @@ fun AppNavigation(
             composable("teams") {
                 TeamBuilderScreen(
                     teams = uiState.teams,
+                    searchQuery = uiState.searchQuery,
+                    searchResults = uiState.searchResults,
+                    isSearchLoading = uiState.isSearchLoading,
                     isLoading = uiState.isLoading,
                     error = uiState.teamError,
                     onCreateTeamClick = {
@@ -166,10 +196,9 @@ fun AppNavigation(
                         type = NavType.StringType
                     }
                 )
-            ) { backStackEntry ->
+            ) { teamDetailsEntry ->
 
-                val teamId =
-                    backStackEntry.arguments?.getString("teamId")
+                val teamId = teamDetailsEntry.arguments?.getString("teamId")
 
                 val team = uiState.teams.find {
                     it.teamId == teamId
@@ -203,10 +232,10 @@ fun AppNavigation(
                         type = NavType.IntType
                     }
                 )
-            ) { backStackEntry ->
+            ) { profileEntry ->
 
                 val characterId =
-                    backStackEntry.arguments?.getInt("characterId")
+                    profileEntry.arguments?.getInt("characterId")
 
                 val character = uiState.characters.find {
                     it.id == characterId
