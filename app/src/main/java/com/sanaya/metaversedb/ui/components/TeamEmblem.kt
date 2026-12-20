@@ -50,7 +50,7 @@ private fun getTeamInitials(teamName: String): String {
     return when {
         words.isEmpty() -> "?"
         words.size == 1 -> words.first().first().uppercase()
-        else -> words.take(3)
+        else -> words.take(1)
             .mapNotNull { it.firstOrNull()?.uppercaseChar() }
             .joinToString("")
     }
