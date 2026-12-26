@@ -46,7 +46,7 @@ Retrofit is used to retrieve comic-book character information from an external A
 Firestore provides cloud-based storage for application data, including saved characters and squads.
 
 ### Room Database
-Room provides local database storage for favourites and squads, supporting local data access.
+Room provides local database storage for favourites and squads, supporting local data access and persistence.
 
 ## Getting Started
 
@@ -62,9 +62,10 @@ Room provides local database storage for favourites and squads, supporting local
 1. Clone or download this repository.
 2. Open the project in Android Studio.
 3. Allow Gradle to synchronise the project.
-4. Configure the Firebase project and add the appropriate `google-services.json` file to the app module.
-5. Configure any required external API credentials.
-6. Build and run the application on an emulator or Android device.
+4. Register the Android application in your Firebase project using the package name com.sanaya.metaversedb.
+5. Download the Firebase configuration file (google-services.json) and place it in the app module.
+6. Ensure Cloud Firestore is configured for the Firebase project. 
+7. Build and run the application on an emulator or Android device.
 
 **Note:** Do not commit API secrets, private keys, or sensitive Firebase configuration credentials to a public repository.
 
